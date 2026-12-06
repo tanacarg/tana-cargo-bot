@@ -1,0 +1,29 @@
+TANA CARGO - update instructions
+
+1) Render -> tana-cargo-bot-1 -> Environment
+Set/confirm these variables:
+BOT_TOKEN = your existing Telegram bot token (do not share it in chat)
+DATABASE_URL = your existing Neon PostgreSQL connection string (do not change it)
+SUPER_ADMIN_USER_ID = 8968678767
+ADMIN_USER_ID = your existing Admin Telegram ID (only if you have a separate Admin; otherwise leave unset)
+
+Keep all existing environment variables unchanged, including TANA_CHATGPT_API_KEY and any Traccar/Meta variables.
+Do not replace secrets with example values. Do not add quotes around values.
+
+2) Replace the repository's bot.py with this package's bot.py, commit and deploy on Render.
+3) Confirm Render deploy is Live, then check Logs for:
+"04:00 and 12:00 Ethiopia-time admin digests started"
+
+Scheduling:
+04:00 Ethiopia clock = 10:00 Africa/Addis_Ababa local time
+12:00 midnight Ethiopia clock = 18:00 Africa/Addis_Ababa local time
+
+Important:
+- This update adds the second scheduled digest. It does not prove Telegram delivery until tested.
+- The code currently fetches only sources already registered in the monitored_sources database. Add the four public Telegram channel URLs through the bot's source-monitor/admin registration menu, linked to the correct organization and region:
+  https://t.me/etendersethiopia
+  https://t.me/habeshatendercon
+  https://t.me/waliatender
+  Habesha Tender: confirm the exact public channel URL before registering; do not assume a handle.
+- The existing TANA_CHATGPT_API_KEY is currently used by the inbound /api/chatgpt/opportunities endpoint as an authentication secret. It does not itself make the bot call the OpenAI API to search/translate Facebook or Telegram posts. Current automatic translation in this file uses GOOGLE_TRANSLATE_API_KEY if configured.
+- Preserve existing environment values. Never paste BOT_TOKEN, DATABASE_URL, Meta tokens, or API keys into chat.
