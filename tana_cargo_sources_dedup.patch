@@ -1,0 +1,214 @@
+--- bot.py
++++ bot.py (source registry and dedup patch)
+@@ -751,9 +751,108 @@
+                 cursor.execute("""INSERT INTO monitored_sources(organization_id,platform,source_url,created_at)
+                     VALUES(?,?,?,?) ON CONFLICT(organization_id,platform,source_url) DO NOTHING""",
+                     (org_row["id"],source_platform,source_url,datetime.now(timezone.utc).isoformat()))
++    # Additional user-requested and previously proposed public sources (URL-deduplicated).
++    extra_seed_sources = [
++        ('የግል የቴሌግራም ቡድን', 'ያልተወሰነ', 'telegram_private', 'Telegram', 'https://t.me/+ktan0X_71aM4MjM8'),
++        ('Adika PLC Telegram', 'ኢትዮጵያ', 'broker', 'Telegram', 'https://t.me/adikaplc'),
++        ('Ethiopian e-GP Procurement', 'ኢትዮጵያ', 'government', 'Website', 'https://egp.ppa.gov.et/'),
++        ('Megebeyaya', 'ኢትዮጵያ', 'tender', 'Website', 'https://www.megebeyaya.com/'),
++        ('Habesha Tender Website', 'ኢትዮጵያ', 'tender', 'Website', 'https://www.habeshatender.com/'),
++        ('Get Chereta', 'ኢትዮጵያ', 'tender', 'Website', 'https://getchereta.com/'),
++        ('2Merkato Tender', 'ኢትዮጵያ', 'tender', 'Website', 'https://tender.2merkato.com/'),
++        ('TenderHive', 'ኢትዮጵያ', 'tender', 'Website', 'https://www.tenderhive.com/'),
++        ('Ministry of Water and Energy Tenders', 'ኢትዮጵያ', 'government', 'Website', 'https://www.mowe.gov.et/index.php/en/tenders'),
++        ('Addis Ababa City Administration', 'አዲስ አበባ', 'government', 'Website', 'https://cityaddisababa.gov.et/'),
++        ('Ethiopian Airlines', 'ኢትዮጵያ', 'government', 'Website', 'https://www.ethiopianairlines.com/'),
++        ('Lakeview Ethiopia', 'ኢትዮጵያ', 'property', 'Website', 'http://lakeviewethiopia.com'),
++        ('Gift Real Estate', 'ኢትዮጵያ', 'property', 'Website', 'https://www.giftrealestate.com.et'),
++        ('Qelal Tenders', 'ኢትዮጵያ', 'tender', 'Website', 'https://tenders.qelal.et'),
++        ('Amhara MUI', 'አማራ', 'government', 'Website', 'https://amhara.mui.gov.et'),
++        ('Ethiopian Electric Utility Tenders', 'ኢትዮጵያ', 'government', 'Website', 'https://eeu.gov.et/en/tenders'),
++        ('Ethio Telecom Tenders', 'ኢትዮጵያ', 'government', 'Website', 'https://www.ethiotelecom.et/tenders/'),
++        ('United Nations Global Marketplace', 'ዓለም አቀፍ', 'international', 'Website', 'https://www.ungm.org/'),
++        ('UNDP Procurement Notices', 'ዓለም አቀፍ', 'international', 'Website', 'https://procurement-notices.undp.org/'),
++        ('Bina Tenders', 'ኢትዮጵያ', 'construction', 'Website', 'https://bina.et/tenders'),
++        ('EthioBuild Construction Tenders', 'ኢትዮጵያ', 'construction', 'Website', 'https://ethiobuild.com/tools/construction-tenders'),
++        ('Humanitarian Tenders Ethiopia', 'ኢትዮጵያ', 'international', 'Website', 'https://humanitariantenders.org/en/countries/ethiopia/'),
++        ('Chereta Tenders', 'ኢትዮጵያ', 'tender', 'Website', 'https://chereta.com/tenders'),
++        ('Public Procurement Service', 'ኢትዮጵያ', 'government', 'Website', 'https://pps.gov.et/'),
++        ('Ethiopian Pharmaceuticals Supply Service', 'ኢትዮጵያ', 'government', 'Website', 'https://www.epss.gov.et/epss/tenders'),
++        ('UNICEF Ethiopia Procurement', 'ኢትዮጵያ', 'international', 'Website', 'https://www.unicef.org/ethiopia/supply-and-procurement'),
++        ('World Bank Procurement', 'ዓለም አቀፍ', 'international', 'Website', 'https://www.worldbank.org/en/projects-operations/products-and-services/procurement-projects-programs'),
++        ('E-Tenders Ethiopia', 'ኢትዮጵያ', 'tender', 'Website', 'https://etenders.et/'),
++        ('Addis Chereta', 'አዲስ አበባ', 'tender', 'Website', 'https://addischereta.com/'),
++        ('Tender Access Hub Ethiopia', 'ኢትዮጵያ', 'tender', 'Website', 'https://tendersaccesshub.com/tenders?country=Ethiopia'),
++        ('Truck.et', 'ኢትዮጵያ', 'logistics', 'Website', 'https://www.truck.et/'),
++        ('ChinetGo', 'ኢትዮጵያ', 'logistics', 'Website', 'https://chinetgo.com/'),
++        ('TonXpress', 'ኢትዮጵያ', 'logistics', 'Website', 'https://tonxpress.com/'),
++        ('ZaWi Hub', 'ኢትዮጵያ', 'business', 'Website', 'https://zawihub.com/'),
++        ('HuluCart', 'ኢትዮጵያ', 'business', 'Website', 'https://hulucarts.com/'),
++        ('eKiray', 'ኢትዮጵያ', 'rental', 'Website', 'https://ekiray.et/en'),
++        ('Agri-Market Pro', 'ኢትዮጵያ', 'agriculture', 'Website', 'https://digitalbjr.com/1358-2/'),
++        ('DMLP', 'ኢትዮጵያ', 'business', 'Website', 'https://dmlpproto.shop/'),
++        ('DelalaX', 'ኢትዮጵያ', 'broker', 'Website', 'https://delalax.com/'),
++        ('Malkaa', 'ኢትዮጵያ', 'business', 'Website', 'https://www.malkaa.et/'),
++        ('Amhara Investment Bureau', 'አማራ', 'government', 'Website', 'https://imsinvestinamhara.gov.et/'),
++        ('Abay Investment Holding', 'ኢትዮጵያ', 'investment', 'Website', 'https://aih.et/portfolio/'),
++        ('AddisBiz Construction Directory', 'አዲስ አበባ', 'construction', 'Website', 'https://addisbiz.com/business-directory/construction'),
++        ('E-Tenders Ethiopia Telegram', 'ኢትዮጵያ', 'tender', 'Telegram', 'https://t.me/etendersethiopia'),
++        ('Addis Tender Telegram', 'አዲስ አበባ', 'tender', 'Telegram', 'https://t.me/Addisstender'),
++        ('Habesha Tender Construction Telegram', 'ኢትዮጵያ', 'construction', 'Telegram', 'https://t.me/habeshatendercon'),
++        ('Tender Ethiopia Telegram', 'ኢትዮጵያ', 'tender', 'Telegram', 'https://t.me/Tenderethio'),
++        ('Tender Ethiopia Channel', 'ኢትዮጵያ', 'tender', 'Telegram', 'https://t.me/tender_ethiopia'),
++        ('Ham Properties', 'ኢትዮጵያ', 'property', 'Telegram', 'https://t.me/hampropertes'),
++        ('Anchor Real Estate Marketing', 'ኢትዮጵያ', 'property', 'Telegram', 'https://t.me/AnchorRealEstateMarketing'),
++        ('BBC Brokers', 'ኢትዮጵያ', 'broker', 'Telegram', 'https://t.me/BBCbrokers'),
++        ('Zemen Homes', 'ኢትዮጵያ', 'property', 'Telegram', 'https://t.me/zemenhomes'),
++        ('Live Ethio', 'ኢትዮጵያ', 'property', 'Telegram', 'https://t.me/LiveEthio'),
++        ('Zegebeya', 'ኢትዮጵያ', 'marketplace', 'Telegram', 'https://t.me/zegebeya'),
++        ('Addis Homes', 'አዲስ አበባ', 'property', 'Telegram', 'https://t.me/addishomeset'),
++        ('Ethio Car Broker', 'ኢትዮጵያ', 'vehicles', 'Telegram', 'https://t.me/ethiocar2'),
++        ('Only About Cars Ethiopia', 'ኢትዮጵያ', 'vehicles', 'Telegram', 'https://t.me/OnlyAboutCarsEthiopia'),
++        ('Alen Addis Car Rental', 'አዲስ አበባ', 'vehicles', 'Telegram', 'https://t.me/Alen_Addis'),
++        ('Yene Kiray Ethiopia', 'ኢትዮጵያ', 'rental', 'Telegram', 'https://t.me/yenekiray_ethio'),
++        ('Technolink Property', 'ኢትዮጵያ', 'property', 'Telegram', 'https://t.me/technolinkproperty'),
++        ('Yosabhe Agency', 'ኢትዮጵያ', 'broker', 'Telegram', 'https://t.me/yosabhe'),
++        ('Ethiopian Car Market', 'ኢትዮጵያ', 'vehicles', 'Telegram', 'https://t.me/EthioCarMarket'),
++    ]
++    def _seed_source_key(raw_url):
++        parsed = urlparse(str(raw_url or "").strip())
++        host = (parsed.netloc or "").lower()
++        path = (parsed.path or "/").rstrip("/") or "/"
++        return (parsed.scheme.lower(), host, path, parsed.query)
++    existing_source_keys = {
++        _seed_source_key(row["source_url"])
++        for row in cursor.execute("SELECT source_url FROM monitored_sources").fetchall()
++    }
++    for source_name, source_region, source_type, source_platform, source_url in extra_seed_sources:
++        source_key = _seed_source_key(source_url)
++        if source_key in existing_source_keys:
++            continue
++        cursor.execute(
++            """INSERT INTO monitored_organizations(name,region,org_type,created_at,active)
++               VALUES(?,?,?,?,1) ON CONFLICT(name,region) DO NOTHING""",
++            (source_name, source_region, source_type, datetime.now(timezone.utc).isoformat())
++        )
++        source_org = cursor.execute(
++            "SELECT id FROM monitored_organizations WHERE name=? AND region=?",
++            (source_name, source_region)
++        ).fetchone()
++        if source_org:
++            cursor.execute(
++                """INSERT INTO monitored_sources(organization_id,platform,source_url,created_at)
++                   VALUES(?,?,?,?) ON CONFLICT(organization_id,platform,source_url) DO NOTHING""",
++                (source_org["id"], source_platform, source_url, datetime.now(timezone.utc).isoformat())
++            )
++            existing_source_keys.add(source_key)
++
+     # Preserve links saved by the previous media-directory version.
+     legacy_sources=cursor.execute("SELECT platform,organization_name,media_url FROM admin_media_links WHERE active=1").fetchall()
+     for legacy in legacy_sources:
++        legacy_url=(legacy["media_url"] or "").strip()
++        legacy_key=_seed_source_key(legacy_url)
++        if not legacy_url or legacy_key in existing_source_keys:
++            continue
+         legacy_name=(legacy["organization_name"] or "ያልታወቀ ድርጅት").strip()
+         legacy_region="ያልተወሰነ"
+         cursor.execute("""INSERT INTO monitored_organizations(name,region,org_type,created_at,active)
+@@ -763,7 +862,8 @@
+         if legacy_org:
+             cursor.execute("""INSERT INTO monitored_sources(organization_id,platform,source_url,created_at)
+                 VALUES(?,?,?,?) ON CONFLICT(organization_id,platform,source_url) DO NOTHING""",
+-                (legacy_org["id"],legacy["platform"],legacy["media_url"],datetime.now(timezone.utc).isoformat()))
++                (legacy_org["id"],legacy["platform"],legacy_url,datetime.now(timezone.utc).isoformat()))
++            existing_source_keys.add(legacy_key)
+     conn.commit()
+     conn.close()
+ 
+@@ -6333,13 +6433,27 @@
+         conn.commit(); return int(row["id"])
+     finally: conn.close()
+ 
++def _source_url_key(raw_url):
++    parsed=urlparse(str(raw_url or "").strip())
++    host=(parsed.netloc or "").lower()
++    path=(parsed.path or "/").rstrip("/") or "/"
++    return (parsed.scheme.lower(),host,path,parsed.query)
++
+ def db_source_add(org_id, platform, url):
+     conn=_db_connect(DB_PATH,timeout=10)
+     try:
++        key=_source_url_key(url)
++        existing=conn.execute("SELECT id,source_url FROM monitored_sources").fetchall()
++        for row in existing:
++            if _source_url_key(row["source_url"]) == key:
++                conn.execute("UPDATE monitored_sources SET active=1 WHERE id=?",(int(row["id"]),))
++                conn.commit()
++                return False
+         conn.execute("""INSERT INTO monitored_sources(organization_id,platform,source_url,created_at)
+             VALUES(?,?,?,?) ON CONFLICT(organization_id,platform,source_url) DO UPDATE SET active=1""",
+             (int(org_id),platform,url,datetime.now(timezone.utc).isoformat()))
+         conn.commit()
++        return True
+     finally: conn.close()
+ 
+ def db_org_directory():
+@@ -6423,7 +6537,8 @@
+ def db_save_announcement(source, post_url, post_text, post_date="", review_status="pending"):
+     body=(post_text or "").strip()
+     if len(body)<30 or not any(k in body.lower() for k in MEDIA_KEYWORDS): return False
+-    digest=hashlib.sha256((post_url+"\n"+body).encode("utf-8",errors="ignore")).hexdigest()
++    normalized_body=re.sub(r"\\s+"," ",body).strip().casefold()
++    digest=hashlib.sha256(normalized_body.encode("utf-8",errors="ignore")).hexdigest()
+     ref_match=re.search(r"(?:tender\s*(?:no|number)?|bid\s*(?:no|number)?|reference\s*(?:no|number)?|ref\.?|ጨረታ\s*ቁጥር)\s*[:#-]?\s*([A-Z0-9][A-Z0-9./_-]{4,})",body,re.I)
+     reference=(ref_match.group(1).strip(".,;:") if ref_match else "")[:100]
+     title=next((" ".join(x.split()) for x in body.splitlines() if len(x.strip())>12),body[:180])[:180]
+@@ -6431,10 +6546,10 @@
+     location=extract_public_location(body)
+     conn=_db_connect(DB_PATH,timeout=10)
+     try:
+-        duplicate=conn.execute("""SELECT id FROM organization_announcements WHERE post_url=?
++        duplicate=conn.execute("""SELECT id FROM organization_announcements WHERE post_url=? OR content_hash=?
+             OR (organization_id=? AND reference_number<>'' AND reference_number=?)
+             OR (organization_id=? AND LOWER(title)=LOWER(?)) LIMIT 1""",
+-            (post_url,int(source["organization_id"]),reference,int(source["organization_id"]),title)).fetchone()
++            (post_url,digest,int(source["organization_id"]),reference,int(source["organization_id"]),title)).fetchone()
+         if duplicate: return False
+         translated=translate_notice_to_amharic(body)
+         cur=conn.execute("""INSERT INTO organization_announcements(organization_id,source_id,category,title,post_text,
+@@ -6592,8 +6707,9 @@
+         try:
+             posts,error=await asyncio.to_thread(_fetch_source_announcements,source)
+             if error:
+-                db_record_source_check(source["id"],"error",error,0)
+-                logger.warning("Source monitor error (%s): %s",source["source_url"],error)
++                status = "requires_access" if "private/invite-only" in error.lower() else "error"
++                db_record_source_check(source["id"],status,error,0)
++                logger.warning("Source monitor %s (%s): %s",status,source["source_url"],error)
+                 continue
+             added=[]
+             first_scan=not bool(source.get("baseline_done"))
+@@ -6731,8 +6847,12 @@
+         buttons=[]
+         for r in items:
+             if not r["source_id"]: continue
+-            icon="🟢" if r["last_result"]=="new" else ("🔴" if r["last_result"]=="error" else "🟡")
++            icon=("🟢" if r["last_result"]=="new" else
++                  ("🔐" if r["last_result"]=="requires_access" else
++                   ("🔴" if r["last_result"]=="error" else "🟡")))
+             lines.append(f"{icon} {r['platform']} — {r['source_url']}")
++            if r.get("last_error"):
++                lines.append(f"   ℹ️ {r['last_error'][:180]}")
+             buttons.append([InlineKeyboardButton(f"🔗 {r['platform']} ክፈት",url=r["source_url"])])
+         await q.message.reply_text("\n".join(lines),reply_markup=InlineKeyboardMarkup(buttons) if buttons else None,disable_web_page_preview=True)
+ 
+@@ -6768,11 +6888,13 @@
+         parsed=urlparse(value)
+         if parsed.scheme not in ("http","https") or not parsed.netloc: return await msg.reply_text("ትክክለኛ http/https ሊንክ ያስገቡ።")
+         org_id=db_org_upsert(context.user_data["org_name"],context.user_data["org_region"],context.user_data["org_type"],uid)
+-        db_source_add(org_id,context.user_data["org_platform"],value)
++        source_added=db_source_add(org_id,context.user_data["org_platform"],value)
+         for key in ("org_add_step","org_name","org_region","org_type","org_platform"): context.user_data.pop(key,None)
+         kb=InlineKeyboardMarkup([[InlineKeyboardButton("➕ ለዚህ ድርጅት ሌላ ምንጭ ጨምር",callback_data="org_add")],
+             [InlineKeyboardButton("📚 የድርጅት መዝገብ አሳይ",callback_data="org_directory")]])
+-        return await msg.reply_text("✅ ድርጅቱና የምንጭ ሊንኩ ተመዝግበዋል። ሌሎች Facebook/Telegram/Website ሊንኮችንም በተመሳሳይ ስም በመጨመር በአንድ ድርጅት ስር ማስቀመጥ ይችላሉ።",reply_markup=kb)
++        result_text=("✅ አዲሱ የምንጭ ሊንክ ተመዝግቧል።" if source_added else
++                     "ℹ️ ይህ ሊንክ ቀድሞ በምንጭ መዝገቡ ውስጥ አለ፤ ድግግሞሽ አልተፈጠረም።")
++        return await msg.reply_text(result_text+" ሌሎች Facebook/Telegram/Website ሊንኮችንም መጨመር ይችላሉ።",reply_markup=kb)
+ 
+ def db_recent_org_announcements(limit=20):
+     conn=_db_connect(DB_PATH,timeout=10)
